@@ -1,7 +1,8 @@
 //! musicxml-fix —— 修复被误按 ISO-8859-1 / Windows-1252 解码的 GBK 简体中文 MusicXML。
 //!
 //! 用法：
-//!   musicxml-fix <文件或目录>...            直接修复，输出 xxx_fixed.musicxml / xxx_fixed.mxl
+//!   musicxml-fix <文件或目录>...            直接修复，输出 xxx_fixed.musicxml / _fixed.mxl / _fixed.musx
+//!                                           .mus 只生成诊断报告 xxx_诊断.txt
 //!   musicxml-fix                            交互模式（可把文件拖进窗口）
 //! 选项：
 //!   -o, --out <路径>     指定输出（单文件时可为文件名，多文件时须为目录）
@@ -14,6 +15,7 @@
 //!   -s, --suffix <后缀>  输出文件名后缀（默认 _fixed）
 //!   -h, --help           帮助
 
+mod finale;
 mod mxl;
 mod textfix;
 
@@ -130,11 +132,13 @@ fn fail(msg: &str) -> ! {
 }
 
 fn print_help() {
-    println!("musicxml-fix 1.0.0 —— MusicXML 中文乱码修复（GBK ← Latin-1/CP1252）");
+    println!("musicxml-fix 1.1.0 —— MusicXML 中文乱码修复（GBK ← Latin-1/CP1252）");
     println!();
     println!("用法: musicxml-fix [选项] <文件或目录>...");
     println!();
     println!("支持 .musicxml / .xml / .mxl（压缩谱，自动解压、修复后重新打包）");
+    println!("     .musx（Finale 2014+ 原生文档，解密 score.dat 后直接改文字再加密）");
+    println!("     .mus （Finale 2012 及更早，只生成诊断报告，不写回）");
     println!();
     println!("选项:");
     println!("  -o, --out <路径>     指定输出文件或输出目录");
@@ -153,8 +157,8 @@ fn print_help() {
 }
 
 fn interactive(opts: &Opts) {
-    println!("musicxml-fix 1.0.0 —— MusicXML 中文乱码修复");
-    println!("把 .musicxml / .xml / .mxl 文件拖到本窗口后回车（或粘贴路径），直接回车退出。");
+    println!("musicxml-fix 1.1.0 —— MusicXML 中文乱码修复");
+    println!("把 .musicxml / .xml / .mxl / .musx / .mus 文件拖到本窗口后回车（或粘贴路径），直接回车退出。");
     loop {
         print!("\n> ");
         let _ = io::stdout().flush();
@@ -210,7 +214,7 @@ fn is_score(p: &Path) -> bool {
     match p.extension().and_then(|e| e.to_str()) {
         Some(e) => {
             let e = e.to_ascii_lowercase();
-            e == "mxl" || e == "musicxml" || e == "xml"
+            e == "mxl" || e == "musicxml" || e == "xml" || e == "musx" || e == "mus"
         }
         None => false,
     }
@@ -219,7 +223,7 @@ fn is_score(p: &Path) -> bool {
 fn run_batch(inputs: &[PathBuf], opts: &Opts) -> Result<(), String> {
     let files = collect_inputs(inputs, opts)?;
     if files.is_empty() {
-        return Err("没有找到 .musicxml / .xml / .mxl 文件".to_string());
+        return Err("没有找到 .musicxml / .xml / .mxl / .musx / .mus 文件".to_string());
     }
     let out_dir = match &opts.out {
         Some(o) if o.is_dir() => Some(o.clone()),
@@ -309,10 +313,11 @@ fn process_file(src: &Path, dest: &Path, opts: &Opts) -> Result<Report, String> 
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
 
-    if ext == "mxl" {
-        process_mxl(&bytes, dest, opts)
-    } else {
-        process_plain(&bytes, dest, opts)
+    match ext.as_str() {
+        "mxl" => process_mxl(&bytes, dest, opts),
+        "musx" => process_musx(&bytes, dest, opts),
+        "mus" => process_mus(&bytes, src, dest, opts),
+        _ => process_plain(&bytes, dest, opts),
     }
 }
 
@@ -422,6 +427,66 @@ fn process_mxl(bytes: &[u8], dest: &Path, opts: &Opts) -> Result<Report, String>
         } else {
             format!("主文件 {root}，内容已正确")
         },
+        written,
+    })
+}
+
+/// .musx：解密 → 解压 → 修文字 → 重加密 → 重打包
+fn process_musx(bytes: &[u8], dest: &Path, opts: &Opts) -> Result<Report, String> {
+    let (res, stats) = finale::process_musx(bytes)?;
+    let final_dest = unique_path(dest, opts.force);
+    let mut written = false;
+    if res.changed && !opts.dry_run {
+        ensure_parent(&final_dest)?;
+        fs::write(&final_dest, &res.out)
+            .map_err(|e| format!("写入 {} 失败：{e}", final_dest.display()))?;
+        written = true;
+    }
+    let tail = if res.changed {
+        format!("，改动 {} 个条目", res.entries_changed)
+    } else {
+        "，内容已正确".to_string()
+    };
+    Ok(Report {
+        src_encoding: "UTF-8（EnigmaXML，加密容器内）".into(),
+        decl_fixed: false,
+        stats,
+        dest: final_dest,
+        extra: None,
+        note: format!(
+            "Finale .musx：解密并解开 score.dat（{:.1} MB XML）{}",
+            res.xml_len as f64 / 1048576.0,
+            tail
+        ),
+        written,
+    })
+}
+
+/// .mus：只做诊断，输出 xxx_诊断.txt
+fn process_mus(bytes: &[u8], src: &Path, dest: &Path, opts: &Opts) -> Result<Report, String> {
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let dir = dest.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    let report_dest = dir.join(format!("{stem}_诊断.txt"));
+    let final_dest = unique_path(&report_dest, opts.force);
+
+    let (report, slots, suspicious) = finale::process_mus(bytes, &src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default())?;
+    let mut written = false;
+    if !opts.dry_run {
+        ensure_parent(&final_dest)?;
+        fs::write(&final_dest, report.as_bytes())
+            .map_err(|e| format!("写入 {} 失败：{e}", final_dest.display()))?;
+        written = true;
+    }
+    Ok(Report {
+        src_encoding: "GBK（明文文本槽位）".into(),
+        decl_fixed: false,
+        stats: FixStats::default(),
+        dest: final_dest,
+        extra: None,
+        note: format!(
+            "Finale 旧版 .mus：检出 {slots} 处中文文本{}",
+            if suspicious > 0 { format!("，其中 {suspicious} 处为乱码") } else { "，字符编码本身正确".into() }
+        ),
         written,
     })
 }

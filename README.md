@@ -4,13 +4,13 @@
 
 把 Finale / Sibelius / MuseScore 导出时**被误按 ISO-8859-1（Latin-1）或 Windows-1252 解码的 GBK 简体中文**还原成正确中文——标题、词曲作者、表情术语、歌词字体名这些通常是重灾区。
 
-支持 `.musicxml`、`.xml` 和 `.mxl` 压缩谱（自动解包、修复后按原结构重新打包）。
+支持 `.musicxml`、`.xml`、`.mxl` 压缩谱，以及 **Finale 原生文档** `.musx` / `.mus`。
 
 > 网页版在 [`main` 分支](https://github.com/felixlhld/musicxmlfixed)，零依赖 Node 服务，能上传下载、批量转换。
 
 ## 下载
 
-到 [Releases](https://github.com/felixlhld/musicxmlfixed/releases) 取 `musicxml-fix.exe`（约 657 KB），或下载 `musicxml-fix-desktop-1.0.0.zip`（exe + 使用说明）。
+到 [Releases](https://github.com/felixlhld/musicxmlfixed/releases) 取 `musicxml-fix.exe`（约 696 KB），或下载 `musicxml-fix-desktop-1.1.0.zip`（exe + 使用说明）。
 
 只依赖系统自带 DLL（KERNEL32 / msvcrt / ntdll），Windows 10/11 双击即可，不用装运行库。
 
@@ -25,6 +25,8 @@
 ```bat
 musicxml-fix.exe  乐谱.musicxml          输出 乐谱_fixed.musicxml
 musicxml-fix.exe  乐谱.mxl               输出 乐谱_fixed.mxl（修复后重新打包）
+musicxml-fix.exe  乐谱.musx              输出 乐谱_fixed.musx（Finale 2014+ 原生文档）
+musicxml-fix.exe  乐谱.mus               输出 乐谱_诊断.txt（旧版二进制，只诊断）
 musicxml-fix.exe -e 乐谱.mxl             同时导出解压后的 .musicxml
 musicxml-fix.exe -v 乐谱.musicxml        显示每处「乱码 → 正确」的对照
 musicxml-fix.exe  D:\谱子\               批量处理整个目录
@@ -61,6 +63,21 @@ musicxml-fix.exe -n 乐谱.musicxml        只体检、不写文件
 4. 还原结果必须是汉字或中文标点，否则保持原样——宁可不改，也不乱改；
 5. 已经修好的文件再跑一次不会有任何改动（幂等）。
 
+## Finale 原生文档
+
+**`.musx`（Finale 2014 / 25 / 26 / 27）** —— 能直接修好。
+
+`.musx` 是 ZIP 容器，`score.dat` 为「BSD `rand()` 生成的密钥流异或 + gzip」的 EnigmaXML，
+密钥流每 `0x20000` 字节复位、初始状态 `0x28006D45`（与开源工具 denigma 一致）。
+工具解密 → 解压 → 修文字 → 重新压缩加密 → 重打包，输出 `_fixed.musx`，直接用 Finale 打开即中文。
+
+**`.mus`（Finale 2012 及更早）** —— 只诊断，不写回。
+
+文字以 GBK 双字节明文存在于定长槽位里，内容本身是对的；乱码发生在 Finale 新版打开时按
+Latin-1 / CP1252 解释，而该格式没有 Unicode，改字节救不回来。工具会严格按 GB2312 区间
+筛出真正的文本槽位，输出 `xxx_诊断.txt`：列出每条中文及偏移，并给出正确做法——
+用 Finale 另存为 `.musx`，再用本工具修 `.musx`。**绝不改写原文件。**
+
 ## .mxl 支持
 
 `.mxl` 是 ZIP 压缩包（Compressed MusicXML）：
@@ -72,7 +89,7 @@ musicxml-fix.exe -n 乐谱.musicxml        只体检、不写文件
 
 ## 重新编译
 
-Rust 2021，依赖 `encoding_rs` + `zip`：
+Rust 2021，依赖 `encoding_rs` + `zip` + `flate2`：
 
 ```bat
 set PATH=%USERPROFILE%\.cargo\bin;%PATH%
@@ -94,11 +111,13 @@ copy D:\rust-target\musicxml-fix\release\musicxml-fix.exe ..\musicxml-fix.exe
 src/main.rs     命令行解析、批量/交互模式、报告输出
 src/textfix.rs  编码判定、乱码还原、XML 声明纠正
 src/mxl.rs      .mxl 解包 / 定位主谱 / 重打包
+src/finale.rs   .musx 解密-解压-修复-重加密；.mus 文本诊断
 ```
 
 ## 局限
 
 - 只针对 GBK/GB2312 简体中文；Big5（繁体）乱码不在处理范围。
+- `.mus` 只生成诊断报告，不修改原文件。
 - 不校验 MusicXML 语义，只做编码与文本层面的修复；不改变任何音符、时值、版式数据。
 
 ## 许可证

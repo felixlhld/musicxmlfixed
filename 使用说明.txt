@@ -1,4 +1,4 @@
-musicxml-fix 1.0.0 —— MusicXML 中文乱码修复工具
+musicxml-fix 1.1.0 —— MusicXML 中文乱码修复工具
 =================================================
 
 解决的问题
@@ -12,7 +12,7 @@ Finale / Sibelius / 其他软件导出的 MusicXML，偶尔会把本应编码为
 
 怎么用
 ------
-【最简单】把 .musicxml / .xml / .mxl 文件直接拖到 musicxml-fix.exe 的图标上。
+【最简单】把 .musicxml / .xml / .mxl / .musx / .mus 文件直接拖到 musicxml-fix.exe 的图标上。
          处理完窗口会停住，按回车关闭。
 
 【双击】  不带参数双击 = 交互模式，把文件拖进窗口、粘贴路径回车即可，可连续处理多个。
@@ -20,6 +20,8 @@ Finale / Sibelius / 其他软件导出的 MusicXML，偶尔会把本应编码为
 【命令行】
     musicxml-fix.exe  乐谱.musicxml              输出 乐谱_fixed.musicxml
     musicxml-fix.exe  乐谱.mxl                   输出 乐谱_fixed.mxl（修复后重新打包）
+    musicxml-fix.exe  乐谱.musx                  输出 乐谱_fixed.musx（Finale 2014+ 原生文档）
+    musicxml-fix.exe  乐谱.mus                   输出 乐谱_诊断.txt（旧版二进制，只诊断）
     musicxml-fix.exe -e 乐谱.mxl                 同时导出解压后的 .musicxml
     musicxml-fix.exe -v 乐谱.musicxml            显示每处「乱码 → 正确」的对照
     musicxml-fix.exe  D:\谱子\                   批量处理整个目录
@@ -41,6 +43,22 @@ Finale / Sibelius / 其他软件导出的 MusicXML，偶尔会把本应编码为
 
 原文件永远不会被改写，输出默认加 _fixed 后缀，且刻意使用纯 ASCII 文件名后缀，
 避免 Finale 等软件读取中文路径时出错。
+
+
+Finale 原生文档
+----------------
+.musx（Finale 2014 / 25 / 26 / 27）
+    是 ZIP 容器，score.dat 为「BSD rand() 密钥流异或 + gzip」的 EnigmaXML。
+    工具会解密 → 解压 → 修正文字 → 重新压缩加密 → 重打包，输出 _fixed.musx，
+    直接用 Finale 打开就是中文。实测 6 MB 的 XML 约 0.5 秒。
+    已经修好的文件再跑一次不会改动，也不生成重复文件。
+
+.mus（Finale 2012 及更早）
+    是专有二进制，文字以 GBK 双字节明文存在定长槽位里——内容本身是对的。
+    乱码发生在 Finale 新版打开时按 Latin-1/CP1252 解释；该格式没有 Unicode，
+    改字节救不回来，所以本工具只输出「诊断报告」：列出检出的每一条中文及其偏移，
+    并说明正确做法（用 Finale 另存为 .musx，再用本工具修 .musx）。
+    不写回原文件，避免损坏乐谱。
 
 
 .mxl 支持
@@ -83,7 +101,7 @@ Finale / Sibelius / 其他软件导出的 MusicXML，偶尔会把本应编码为
 
 重新编译
 --------
-源码在 rust/musicxml-fix/（Rust 2021，依赖 encoding_rs + zip）。
+源码在 rust/musicxml-fix/（Rust 2021，依赖 encoding_rs + zip + flate2）。
 
 注意：Windows 下 mingw 链接器无法处理含中文的路径，编译时请把 target 目录指到纯 ASCII 路径：
 
