@@ -1,8 +1,8 @@
 {
   "name": "musicxml-fix-web",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
-  "description": "MusicXML 中文乱码修复（GBK ← Latin-1/CP1252）网页版：上传、转换、下载，支持 .mxl 压缩谱",
+  "description": "MusicXML / Finale 文档中文乱码修复网页版：还原被误按 Latin-1/CP1252 解码的 GBK 中文，支持 .musicxml、.mxl、.musx、.mus",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -15,10 +15,12 @@
   "keywords": [
     "musicxml",
     "mxl",
+    "musx",
+    "mus",
+    "finale",
     "gbk",
     "mojibake",
-    "encoding",
-    "finale"
+    "encoding"
   ],
   "repository": {
     "type": "git",

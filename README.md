@@ -4,7 +4,14 @@
 
 这是一个网页版：**上传 → 转换 → 下载**，无需安装任何东西，也不上传到第三方服务器（本机/自己的服务器处理，文件只在内存中，不落盘）。
 
-支持 `.musicxml`、`.xml` 和 `.mxl` 压缩谱（自动解包、修复后按原结构重新打包）。
+支持四种文件：
+
+| 格式 | 说明 |
+| --- | --- |
+| `.musicxml` / `.xml` | 普通 MusicXML，修文本节点与 XML 声明 |
+| `.mxl` | 压缩 MusicXML，自动解包、修复后按原结构重打包 |
+| `.musx` | **Finale 2014+ 原生文档**，解密 `score.dat`（加密 gzip 的 EnigmaXML）、修文字、重新加密打包 |
+| `.mus` | Finale 2012 及更早的二进制文档，生成诊断报告（见下文说明） |
 
 ---
 
@@ -22,6 +29,26 @@
 5. 最后把 XML 声明里的 `encoding` 统一改成 `UTF-8`。
 
 不动机谱：音符、时值、版式、图片一律原样保留，只做编码层面的修复。重复处理是幂等的。
+
+## Finale 原生文档（.musx 与 .mus）
+
+Finale 自己存的文档会把旧谱子里的中文一并“弄坏”，这里分两种情况处理。
+
+**`.musx`（Finale 2014 / 25 / 26 / 27 原生格式）** —— 可以直接修好。
+
+`.musx` 是个 ZIP，里面 `score.dat` 是「用 BSD `rand()` 生成的密钥流做 XOR」再 gzip 的 EnigmaXML。
+密钥流每 0x20000 字节复位一次、初始状态 `0x28006D45`（与开源工具 denigma 的 `ScoreFileCrypter` 一致）。
+所以流程是：解密 → gunzip → 修文本 → gzip → 重新加密 → 重打包，改完直接能在 Finale 里打开，
+标题、词曲、表情记号全部恢复中文。实测 6.3 MB 的 EnigmaXML 约 0.5 秒。
+
+**`.mus`（Finale 2012 及更早）** —— 只能诊断，不能靠改字节修好。
+
+这种文件里的中文本来是**完整的 GBK 明文**（定长槽位、NUL 补位），本身没坏。
+乱码是 Finale 2014+ 打开旧文档时把这些字节当成 Latin-1 / CP1252 解释造成的——
+它要的是 Unicode，而 `.mus` 格式根本没有 Unicode，所以改字节无济于事。
+本工具会把文件里的中文文本逐条列出来，并告诉你正确的处理路径：另存为 `.musx` 后用本工具修。
+
+> 现实中的修复链路：`.mus` →（Finale 打开、另存为 `.musx`）→ 本工具修复 `.musx` → 打开即正常。
 
 ## 特性
 
@@ -106,6 +133,7 @@ lib/textfix.js        编码判定 + 乱码还原 + XML 声明纠正
 lib/gbk.js            GBK 解码（表驱动，不依赖 ICU）
 lib/zip.js            极简 ZIP 读写（只用内置 zlib）
 lib/mxl.js            .mxl 定位主谱 / 修复 / 重打包
+lib/finale.js         .musx 解密-解压-修复-重打包；.mus 文本诊断
 data/gbk.bin          GBK 双字节 → Unicode 映射表（47880 字节）
 public/               前端页面（index.html / app.js / style.css / favicon.svg）
 tools/gen-gbk.mjs     重新生成 data/gbk.bin（一般用不到）
@@ -116,6 +144,7 @@ ecosystem.config.js   PM2 配置（可选）
 ## 限制
 
 - 只针对 **GBK / GB2312 简体中文**；Big5（繁体）乱码不在处理范围。
+- `.mus` 只做诊断与文本提取，不写回（专有二进制格式，且 Finale 已于 2024 年停止开发，写错无法验证）。
 - 文件只在内存中处理，不落盘；结果 30 分钟后自动清除。
 - 输出文件名在原名后加 `_fixed`，原文件不受影响。
 

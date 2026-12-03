@@ -11,6 +11,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { fixXmlBuffer } = require('./lib/textfix');
 const { processMxl } = require('./lib/mxl');
+const { processMusx, processMus } = require('./lib/finale');
 
 const VERSION = require('./package.json').version;
 const PORT = Number(process.env.PORT || 5171);
@@ -102,6 +103,44 @@ function convert(buf, name) {
   const base = path.basename(name, path.extname(name));
   const started = Date.now();
 
+  if (ext === '.musx') {
+    const r = processMusx(buf);
+    return {
+      kind: 'musx',
+      outName: r.changed ? `${base}_fixed.musx` : name,
+      mime: 'application/vnd.makemusic.notation',
+      out: r.out,
+      changed: r.changed,
+      report: !!r.report,
+      srcEncoding: r.srcEncoding,
+      declFixed: false,
+      pairs: r.stats.pairs,
+      chars: r.stats.chars,
+      samples: r.stats.samples,
+      detail: r.detail,
+      ms: Date.now() - started,
+    };
+  }
+
+  if (ext === '.mus') {
+    const r = processMus(buf, name);
+    return {
+      kind: 'mus',
+      outName: `${base}_诊断.txt`,
+      mime: 'text/plain; charset=utf-8',
+      out: r.out,
+      changed: false,
+      report: true,
+      srcEncoding: r.srcEncoding,
+      declFixed: false,
+      pairs: 0,
+      chars: 0,
+      samples: [],
+      detail: r.detail,
+      ms: Date.now() - started,
+    };
+  }
+
   if (ext === '.mxl') {
     const r = processMxl(buf);
     return {
@@ -141,8 +180,8 @@ async function handleConvert(req, res, url) {
   const rawName = url.searchParams.get('name') || req.headers['x-filename'] || '';
   const name = safeName(decodeURIComponent(rawName));
   const ext = path.extname(name).toLowerCase();
-  if (!['.musicxml', '.xml', '.mxl'].includes(ext)) {
-    return json(res, 415, { ok: false, error: '只支持 .musicxml / .xml / .mxl 文件' });
+  if (!['.musicxml', '.xml', '.mxl', '.musx', '.mus'].includes(ext)) {
+    return json(res, 415, { ok: false, error: '只支持 .musicxml / .xml / .mxl / .musx / .mus 文件' });
   }
 
   let buf;
@@ -163,6 +202,7 @@ async function handleConvert(req, res, url) {
       outName: r.outName,
       kind: r.kind,
       changed: r.changed,
+      report: !!r.report,
       srcEncoding: r.srcEncoding,
       declFixed: r.declFixed,
       pairs: r.pairs,

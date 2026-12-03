@@ -1,8 +1,10 @@
 # MusicXML 中文乱码修复 · 网页版
 
 上传 → 转换 → 下载。把被误按 ISO-8859-1 / Windows-1252 解码的 GBK 简体中文
-（标题、词曲作者、表情术语、歌词字体名等）还原成正确的中文，支持 `.musicxml`、`.xml`
-和 `.mxl` 压缩谱（自动解包、修复后重新打包）。
+（标题、词曲作者、表情术语、歌词字体名等）还原成正确的中文。
+
+支持 `.musicxml`、`.xml`、`.mxl` 压缩谱（自动解包重打包）、`.musx`（Finale 2014+ 原生文档，
+解密 score.dat 后直接改文字再加密回写）、`.mus`（Finale 2012 及更早，生成诊断报告）。
 
 - **零运行时依赖**：只用 Node 内置模块（`http` / `zlib` / `crypto`），不需要 `npm install`，
   没有原生模块，任何 Node 16+ 环境都能直接跑。
@@ -119,6 +121,7 @@ lib/textfix.js        编码判定 + 乱码还原 + XML 声明纠正
 lib/gbk.js            GBK 解码（表驱动，不依赖 ICU）
 lib/zip.js            极简 ZIP 读写（只用内置 zlib）
 lib/mxl.js            .mxl 定位主谱 / 修复 / 重打包
+lib/finale.js         .musx 解密-解压-修复-重打包；.mus 文本诊断
 data/gbk.bin          GBK 双字节 → Unicode 映射表（47880 字节）
 public/               前端页面（index.html / app.js / style.css / favicon.svg）
 tools/gen-gbk.mjs     重新生成 data/gbk.bin（一般用不到）

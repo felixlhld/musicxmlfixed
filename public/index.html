@@ -32,9 +32,9 @@
         <path d="M12 40v6a6 6 0 0 0 6 6h28a6 6 0 0 0 6-6v-6" fill="none" stroke="#9db4d8" stroke-width="3.4" stroke-linecap="round"/>
       </svg>
       <h2>把乐谱文件拖到这里</h2>
-      <p class="hint">支持 <b>.musicxml</b> / <b>.xml</b> / <b>.mxl</b>（压缩谱会自动解包、修复后重新打包）</p>
+      <p class="hint">支持 <b>.musicxml</b> / <b>.xml</b> / <b>.mxl</b>（压缩谱自动解包重打包）· <b>.musx</b>（Finale 2014+ 原生文档，直接改文字）· <b>.mus</b>（Finale 2012 及更早，生成诊断报告）</p>
       <button class="btn primary" id="pick" type="button">选择文件</button>
-      <input id="file" type="file" multiple accept=".musicxml,.xml,.mxl" hidden>
+      <input id="file" type="file" multiple accept=".musicxml,.xml,.mxl,.musx,.mus" hidden>
       <p class="limit" id="limit">单文件上限 80 MB · 支持批量</p>
     </section>
 
@@ -46,6 +46,7 @@
         <li><b>只改乱码，不碰正确中文。</b>文件里往往一部分中文本来就是对的，整文件转码会把它毁掉；这里只挑 <code>0x80–0xFF</code> 区间的痕迹逐对还原。</li>
         <li><b>顺带修正 XML 声明。</b>把 <code>encoding="ISO-8859-1"</code> 之类统一改成 <code>UTF-8</code>，与实体编码一致。</li>
         <li><b>不动机谱内容。</b>音符、时值、版式、图片一律原样穿过，只做编码层面的修复。</li>
+        <li><b>能改 Finale 自己的文档。</b><code>.musx</code> 里的文字是加密 gzip 的 EnigmaXML，本工具解密、解压、改字、再加密打包，存盘后在 Finale 里打开即是中文。</li>
       </ul>
       <p class="tip">文件只在本服务内存中处理，不写入磁盘，30 分钟后自动清除。</p>
     </section>

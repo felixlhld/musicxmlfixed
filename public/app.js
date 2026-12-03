@@ -5,7 +5,7 @@ const pickBtn = document.getElementById('pick');
 const input = document.getElementById('file');
 const list = document.getElementById('list');
 
-const OK_EXT = ['.musicxml', '.xml', '.mxl'];
+const OK_EXT = ['.musicxml', '.xml', '.mxl', '.musx', '.mus'];
 
 function extOf(name) {
   const i = name.lastIndexOf('.');
@@ -66,7 +66,7 @@ window.addEventListener('drop', (e) => e.preventDefault());
 function handleFiles(files) {
   for (const f of files) {
     if (!OK_EXT.includes(extOf(f.name))) {
-      addCard(f, { preError: '只支持 .musicxml / .xml / .mxl 文件' });
+      addCard(f, { preError: '只支持 .musicxml / .xml / .mxl / .musx / .mus' });
       continue;
     }
     if (f.size > 80 * 1024 * 1024) {
@@ -159,7 +159,11 @@ function upload(file, card) {
 function render(card, d) {
   setBar(card, 1, 'done');
 
-  if (!d.changed) {
+  if (d.report) {
+    setBadge(card, 'warn', '仅诊断');
+    card.querySelector('.meta').innerHTML =
+      `${esc(d.detail || '')} · ${d.ms} ms · 报告 <b>${esc(d.outName)}</b>`;
+  } else if (!d.changed) {
     setBadge(card, 'warn', '无需修改');
     card.querySelector('.meta').innerHTML =
       `源编码 <b>${esc(d.srcEncoding)}</b> · 未发现 Latin-1 乱码 · 内容已是正确编码`;
@@ -183,7 +187,7 @@ function render(card, d) {
   a.href = d.downloadUrl;
   a.setAttribute('download', d.outName);
   a.title = d.outName;
-  a.textContent = '下载文件';
+  a.textContent = d.report ? '下载诊断报告' : '下载文件';
   acts.appendChild(a);
 
   if (d.samples && d.samples.length) {
