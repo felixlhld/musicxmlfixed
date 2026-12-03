@@ -1,0 +1,16 @@
+[package]
+name = "musicxml-fix"
+version = "1.0.0"
+edition = "2021"
+description = "修复被误按 ISO-8859-1 / Windows-1252 解码的 GBK 简体中文 MusicXML（支持 .mxl 压缩谱）"
+
+[dependencies]
+encoding_rs = "0.8.35"
+zip = { version = "2.2.0", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
