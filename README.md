@@ -1,4 +1,4 @@
-# MusicXML 中文乱码修复
+# Finale/MusicXML 中文乱码修复
 
 把 Finale / Sibelius / MuseScore 等软件导出时**被误按 ISO-8859-1（Latin-1）或 Windows-1252 解码的 GBK 简体中文**还原成正确中文——标题、词曲作者、表情术语、歌词字体名这些通常就是重灾区。
 
