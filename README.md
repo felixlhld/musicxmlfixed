@@ -1,4 +1,4 @@
-# MusicXML 中文乱码修复 · 桌面版（Windows）
+# Finale/MusicXML 中文乱码修复 · 桌面版（Windows）
 
 命令行 / 拖拽工具，单个 `musicxml-fix.exe`，免安装、不开源依赖，拷走就能用。
 
