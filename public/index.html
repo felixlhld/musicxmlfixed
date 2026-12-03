@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicXML 中文乱码修复</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="1" y="1" width="46" height="46" rx="13" fill="#2f6bff"/>
+        <path d="M18 32V15.5l13-2.6v15.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="15" cy="32.5" r="3.6" fill="#fff"/>
+        <circle cx="28" cy="29.8" r="3.6" fill="#fff"/>
+      </svg>
+      <div>
+        <h1>MusicXML 中文乱码修复</h1>
+        <p class="sub">把被误按 ISO-8859-1 / Windows-1252 解码的 GBK 简体中文还原回来</p>
+      </div>
+    </div>
+    <div class="ver">v<span id="ver">1.0.2</span></div>
+  </header>
+
+  <main>
+    <section class="panel drop" id="drop" tabindex="0">
+      <svg class="up" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 42V14m0 0L20 26m12-12 12 12" fill="none" stroke="#2f6bff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 40v6a6 6 0 0 0 6 6h28a6 6 0 0 0 6-6v-6" fill="none" stroke="#9db4d8" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>
+      <h2>把乐谱文件拖到这里</h2>
+      <p class="hint">支持 <b>.musicxml</b> / <b>.xml</b> / <b>.mxl</b>（压缩谱会自动解包、修复后重新打包）</p>
+      <button class="btn primary" id="pick" type="button">选择文件</button>
+      <input id="file" type="file" multiple accept=".musicxml,.xml,.mxl" hidden>
+      <p class="limit" id="limit">单文件上限 80 MB · 支持批量</p>
+    </section>
+
+    <section class="list" id="list" aria-live="polite"></section>
+
+    <section class="panel notes">
+      <h3>它做了什么</h3>
+      <ul>
+        <li><b>只改乱码，不碰正确中文。</b>文件里往往一部分中文本来就是对的，整文件转码会把它毁掉；这里只挑 <code>0x80–0xFF</code> 区间的痕迹逐对还原。</li>
+        <li><b>顺带修正 XML 声明。</b>把 <code>encoding="ISO-8859-1"</code> 之类统一改成 <code>UTF-8</code>，与实体编码一致。</li>
+        <li><b>不动机谱内容。</b>音符、时值、版式、图片一律原样穿过，只做编码层面的修复。</li>
+      </ul>
+      <p class="tip">文件只在本服务内存中处理，不写入磁盘，30 分钟后自动清除。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>输出文件默认加 <code>_fixed</code> 后缀，原文件不会被改动</span>
+    <span class="dot">·</span>
+    <a href="api/health" target="_blank" rel="noopener">服务状态</a>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

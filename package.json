@@ -1,0 +1,32 @@
+{
+  "name": "musicxml-fix-web",
+  "version": "1.0.2",
+  "private": true,
+  "description": "MusicXML 中文乱码修复（GBK ← Latin-1/CP1252）网页版：上传、转换、下载，支持 .mxl 压缩谱",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "gen:gbk": "node tools/gen-gbk.mjs"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {},
+  "keywords": [
+    "musicxml",
+    "mxl",
+    "gbk",
+    "mojibake",
+    "encoding",
+    "finale"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/felixlhld/musicxmlfixed.git"
+  },
+  "bugs": {
+    "url": "https://github.com/felixlhld/musicxmlfixed/issues"
+  },
+  "homepage": "https://github.com/felixlhld/musicxmlfixed#readme",
+  "license": "MIT"
+}
