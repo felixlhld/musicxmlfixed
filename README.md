@@ -121,8 +121,11 @@ ecosystem.config.js   PM2 配置（可选）
 
 ## 同系列工具
 
-同一套算法另有 Rust 写的 Windows 命令行/拖拽工具（`musicxml-fix.exe`，免安装、依赖系统 DLL 即可运行），
-源码与用法见 Release 附件。
+同一套算法另有 Rust 写的 Windows 桌面版：单个 `musicxml-fix.exe`，免安装、只依赖系统 DLL，
+支持命令行、拖拽到图标、双击进入交互模式三种用法。
+
+- 源码：[`desktop` 分支](https://github.com/felixlhld/musicxmlfixed/tree/desktop)
+- 下载：[Desktop 版本 Release](https://github.com/felixlhld/musicxmlfixed/releases)
 
 ## 许可证
 
